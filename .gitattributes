@@ -1,0 +1,6 @@
+gradlew text eol=lf
+gradlew.bat text eol=crlf
+*.sh text eol=lf
+*.jar binary
+# The final language column is empty for the voice activity detector.
+app/src/main/res/raw/catalog.tsv text eol=lf whitespace=-blank-at-eol

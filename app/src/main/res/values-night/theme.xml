@@ -1,0 +1,9 @@
+<resources>
+    <style name="AppThemeBase" parent="android:style/Theme.Material.NoActionBar" />
+    <color name="background">#142522</color>
+    <color name="surface">#203532</color>
+    <color name="ink">#E4F6F1</color>
+    <color name="muted">#B3CAC3</color>
+    <color name="primary">#A5DFCF</color>
+    <color name="on_primary">#0E3D35</color>
+</resources>

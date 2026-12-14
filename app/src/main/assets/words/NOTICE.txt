@@ -1,0 +1,8 @@
+ru.txt, en.txt, uk.txt — adapted from FrequencyWords by Hermit Dave,
+OpenSubtitles 2018 via OPUS, https://opus.nlpl.eu/OpenSubtitles2018.php
+https://github.com/hermitdave/FrequencyWords/tree/525f9b560de45753a5ea01069454e72e9aa541c6/content/2018
+The original and adapted word lists are licensed under CC BY-SA 4.0.
+https://creativecommons.org/licenses/by-sa/4.0/
+Changes by TinyASR Keyboard contributors: filtered by alphabet and length,
+normalized apostrophes, removed counts and duplicates, added mobile vocabulary,
+reviewed Russian compounds and added split spellings for joined-word correction.
