@@ -3,6 +3,7 @@ name: Android release
 on:
   push:
     tags: ['v*']
+    branches: ['release/v*']
   workflow_dispatch:
 
 permissions:
@@ -14,21 +15,24 @@ concurrency:
 
 jobs:
   release:
-    if: github.ref_type == 'tag'
+    if: ${{ !github.event.deleted && (github.ref_type == 'tag' || startsWith(github.ref_name, 'release/v')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
       contents: write
-    env:
-      TAG: ${{ github.ref_name }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Check release tag
         run: |
+          TAG="${GITHUB_REF_NAME#release/}"
           [[ $TAG =~ ^v[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]
+          # A release/v* retry can fix CI without moving the original tag or changing its sources.
+          git checkout --detach "refs/tags/$TAG"
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
           echo "APK=TinyASR-${TAG#v}.apk" >> "$GITHUB_ENV"
           echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
           echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
@@ -36,9 +40,19 @@ jobs:
       - name: Test keyboard and dictionaries
         run: bash scripts/test-words.sh
 
-      - name: Prepare Android SDK and Rust
+      - name: Prepare Android SDK
         run: |
-          sdkmanager --install "platforms;android-35" "build-tools;34.0.0" "ndk;27.2.12479018"
+          manager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [[ ! -x "$manager" ]]; then
+            manager=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager -print -quit)
+          fi
+          test -x "$manager" || { echo "::error::Android SDK manager missing in $ANDROID_HOME"; exit 1; }
+          "$manager" --sdk_root="$ANDROID_HOME" --install "platforms;android-35" "build-tools;34.0.0" "ndk;27.2.12479018"
+
+      - name: Prepare Rust
+        run: |
+          export PATH="$HOME/.cargo/bin:$PATH"
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
           rustup toolchain install 1.95.0 --profile minimal --target aarch64-linux-android,x86_64-linux-android
           echo 'RUSTUP_TOOLCHAIN=1.95.0' >> "$GITHUB_ENV"
 
@@ -60,9 +74,9 @@ jobs:
             bash scripts/release-apk.sh "$TAG"
           else
             # The signed branch is a temporary delivery channel for a public APK only.
-            git fetch --no-tags --depth=2 origin "refs/heads/signed/$TAG"
-            [[ $(git rev-parse FETCH_HEAD^) == "$(git rev-parse HEAD)" ]]
-            git show FETCH_HEAD:app.apk > "$RUNNER_TEMP/signed.apk"
+            staged="refs/remotes/origin/signed/$TAG"
+            [[ $(git rev-parse "$staged^") == "$(git rev-parse HEAD)" ]]
+            git show "$staged:app.apk" > "$RUNNER_TEMP/signed.apk"
             bash scripts/release-apk.sh "$TAG" "$RUNNER_TEMP/signed.apk"
           fi
 
